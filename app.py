@@ -106,21 +106,28 @@ def create_proximity_graph(buildings_gdf, distance_threshold=50):
 
     # Calculate centroids for each building
     buildings_gdf = buildings_gdf.copy()
+
+    # Convert to UTM for accurate distance calculations
+    # For Riyadh (around 46.7°E, 24.7°N), use UTM zone 38N
+    buildings_projected = buildings_gdf.to_crs('EPSG:32638')  # UTM Zone 38N
+    buildings_projected['centroid'] = buildings_projected.geometry.centroid
+
+    # Store original lat/lon centroids for visualization
     buildings_gdf['centroid'] = buildings_gdf.geometry.centroid
 
     # Create graph
     G = nx.Graph()
 
-    # Add nodes (buildings)
+    # Add nodes (buildings) with lat/lon positions for visualization
     for idx, row in buildings_gdf.iterrows():
         centroid = row['centroid']
         G.add_node(idx, pos=(centroid.x, centroid.y), geometry=row.geometry)
 
-    # Add edges based on proximity
-    centroids = buildings_gdf['centroid'].values
-    for i in range(len(centroids)):
-        for j in range(i + 1, len(centroids)):
-            dist = centroids[i].distance(centroids[j]) * 111000  # Convert to meters (approx)
+    # Add edges based on proximity using projected coordinates for accurate distances
+    centroids_projected = buildings_projected['centroid'].values
+    for i in range(len(centroids_projected)):
+        for j in range(i + 1, len(centroids_projected)):
+            dist = centroids_projected[i].distance(centroids_projected[j])  # Distance in meters
             if dist < distance_threshold:
                 G.add_edge(i, j, weight=dist)
 
@@ -161,7 +168,7 @@ def calculate_graph_metrics(G):
 
 def create_folium_map(buildings_gdf):
     """Create interactive Folium map with building footprints"""
-    center = buildings_gdf.geometry.unary_union.centroid
+    center = buildings_gdf.geometry.union_all().centroid
 
     m = folium.Map(location=[center.y, center.x], zoom_start=14, tiles=None)
     folium.TileLayer(
@@ -245,7 +252,7 @@ def create_centrality_heatmap(G, buildings_gdf):
         hoverinfo='text'
     ))
 
-    center = buildings_gdf.geometry.unary_union.centroid
+    center = buildings_gdf.geometry.union_all().centroid
     fig.update_layout(
         mapbox_style="open-street-map",
         mapbox=dict(
@@ -335,7 +342,7 @@ with tab4:
             G, buildings_with_centroids = create_proximity_graph(combined_gdf, distance_threshold)
 
     fig = create_centrality_heatmap(G, combined_gdf)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
 
 with tab5:
     st.subheader("Degree Distribution")
