@@ -1,0 +1,12 @@
+pandas>=2.0.0
+geopandas>=0.14.0
+shapely>=2.0.0
+mercantile>=1.2.1
+tqdm>=4.65.0
+streamlit>=1.31.0
+streamlit-folium>=0.18.0
+folium>=0.15.0
+networkx>=3.0
+matplotlib>=3.7.0
+numpy>=1.24.0
+plotly>=5.18.0
